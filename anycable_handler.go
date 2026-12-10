@@ -41,14 +41,14 @@ func (AnyCableHandler) CaddyModule() caddy.ModuleInfo {
 func (h AnyCableHandler) ServeHTTP(w http.ResponseWriter, r *http.Request, next caddyhttp.Handler) error {
 	if h.config.SSE.Enabled {
 		if matchPath(h.config.SSE.Path, r.URL.Path) {
-			h.sseHandler.ServeHTTP(w, r)
+			h.sseHandler.ServeHTTP(newControllerWriter(w), r)
 			return nil
 		}
 	}
 
 	for _, path := range h.config.Path {
 		if matchPath(path, r.URL.Path) {
-			h.wsHandler.ServeHTTP(w, r)
+			h.wsHandler.ServeHTTP(newControllerWriter(w), r)
 			return nil
 		}
 	}
@@ -63,7 +63,7 @@ func (h *AnyCableHandler) Cleanup() error {
 
 		err := h.anycable.Shutdown(ctx)
 		if err != nil {
-			h.logger.Error("Error shutting down AnyCable: ", err)
+			h.logger.Error("Error shutting down AnyCable", "error", err)
 			return err
 		}
 	}
